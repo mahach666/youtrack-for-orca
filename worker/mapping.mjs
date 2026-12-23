@@ -20,10 +20,10 @@ function fieldValue(raw, name) {
 
 const STATE_TYPES = new Set(['StateIssueCustomField', 'StateMachineIssueCustomField'])
 
-/** The value of the State field, else of the first filled field of the state type. @param {any} raw */
-function stateValue(raw) {
+/** The value of the chosen status field, else of State, else of the first filled field of the state type. @param {any} raw @param {string | null} [chosen] */
+function stateValue(raw, chosen) {
   const fields = Array.isArray(raw?.customFields) ? raw.customFields : []
-  return fieldValue(raw, 'State') ?? fields.find((f) => STATE_TYPES.has(f?.$type) && f.value != null)?.value
+  return (chosen ? fieldValue(raw, chosen) : null) ?? fieldValue(raw, 'State') ?? fields.find((f) => STATE_TYPES.has(f?.$type) && f.value != null)?.value
 }
 
 /** @param {any} v @returns {Value | undefined} */
@@ -61,8 +61,9 @@ const MAX_CELL = 120
  * @param {any} raw
  * @param {string} baseUrl
  * @param {string[]} [columns] custom fields to show as columns; each becomes `fields[columnKey(name)]`
+ * @param {string | null} [statusField] the field the server keeps the status in, when one is known
  */
-export function toIssueRow(raw, baseUrl, columns) {
+export function toIssueRow(raw, baseUrl, columns, statusField) {
   const id = text(raw?.idReadable)
   /** @type {IssueRow} */
   const row = {
@@ -73,7 +74,7 @@ export function toIssueRow(raw, baseUrl, columns) {
     resolved: raw?.resolved != null,
     url: issueUrl(baseUrl, id)
   }
-  const state = toValue(stateValue(raw))
+  const state = toValue(stateValue(raw, statusField))
   if (state) row.state = state
   const priority = toValue(fieldValue(raw, 'Priority'))
   if (priority) row.priority = priority
@@ -202,13 +203,14 @@ export function toComments(rawComments) {
  * @param {any} rawView `issue view --json`
  * @param {any[] | null} rawComments `issue comment list --json`, or null
  * @param {string} baseUrl
+ * @param {string | null} [statusField]
  * @returns {IssueDetail}
  */
-export function toIssueDetail(rawView, rawComments, baseUrl) {
+export function toIssueDetail(rawView, rawComments, baseUrl, statusField) {
   const comments = toComments(rawComments)
   /** @type {IssueDetail} */
   const detail = {
-    ...toIssueRow(rawView, baseUrl),
+    ...toIssueRow(rawView, baseUrl, undefined, statusField),
     fields: toFields(rawView),
     project: {
       shortName: text(rawView.project?.shortName),

@@ -119,7 +119,7 @@ export function registerYoutrackHandlers(ctx) {
     const [list, count] = await Promise.all([ctx.youtrack.listIssues(s.data.alias, query, offset, Math.min(size + 1, room), fields), counting])
     if (!list.ok) return list
     if (!Array.isArray(list.data)) return unexpected()
-    const issues = unique(list.data.slice(0, size).filter(hasId)).map((r) => toIssueRow(r, s.data.url, fields))
+    const issues = unique(list.data.slice(0, size).filter(hasId)).map((r) => toIssueRow(r, s.data.url, fields, status[0]))
     // The status of an issue is the first of these fields it has filled; the others are not columns,
     // except the one the list is sorted by.
     const used = new Set(issues.map((issue) => status.find((name) => issue.fields?.[columnKey(name)])))
@@ -143,7 +143,7 @@ export function registerYoutrackHandlers(ctx) {
     if (!hasId(view.data)) return unexpected()
     // The issue is shown without its comments or links when only they fail; the panel can load comments again.
     const loaded = comments.ok && Array.isArray(comments.data)
-    const issue = toIssueDetail(view.data, loaded ? comments.data : null, s.data.url)
+    const issue = toIssueDetail(view.data, loaded ? comments.data : null, s.data.url, await serverFields.chosen(s.data.alias))
     if (links.ok && Array.isArray(links.data)) issue.links = capLinks(toLinks(links.data))
     else issue.linksError = LINKS_FAILED
     const detail = capDetail(issue)

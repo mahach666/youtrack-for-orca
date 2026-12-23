@@ -147,7 +147,11 @@ seen less use.
   note shows what to run yourself. **What's new** opens the release page, and **Skip this version**
   hides the button until the next release. The check runs `youtrack update --json` when the panel opens,
   at most once a day; builds from source are not checked.
-- **Prompt templates** (the gear button, "Prompt templates and servers"): named templates for the prompt. Five come built in —
+- **Fields of the list** (the gear button, "Settings"): hide a field with its ×, add one from the fields of
+  the server, and choose which field is the status. Automatic takes `State`, or else the fields of the
+  state type, such as `Stage`; the choice is kept for each server. The shown fields are the *Issue list
+  columns* setting.
+- **Prompt templates** (the gear button, "Settings"): named templates for the prompt. Five come built in —
   Implement feature, Investigate and fix bug, Cover with automated tests, Review and plan (no code
   changes), Refactor safely. Create, edit, delete and choose the default (up to 30 templates, 8000
   characters each); "Restore built-in templates" puts the five back without touching your own.
@@ -168,7 +172,7 @@ seen less use.
 | Permission           | Used for                                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------- |
 | `settings:own`       | Reading the plugin's settings below.                                                     |
-| `storage:own`        | The chosen server, the last query and the quick views of each server, prompt templates, which workspace was started for which issue, the project and when-done field and value remembered for each YouTrack project, the project whose articles were shown last on each server, and the last YouTrack CLI update check and a skipped release. |
+| `storage:own`        | The chosen server, the last query and the quick views of each server, prompt templates, which workspace was started for which issue, the project and when-done field and value remembered for each YouTrack project, the project whose articles were shown last and the status field chosen on each server, and the last YouTrack CLI update check and a skipped release. |
 | `workspace:read`     | Listing workspaces for Start and Open, finding the focused one and the issue its branch names, and forgetting links to removed workspaces. |
 | `workspace:write`    | The Open button (switches to the issue's workspace) and opening the right sidebar.        |
 | `agent:read`         | Noticing when an agent started from an issue has finished, and listing the agents of the focused workspace for Send to agent. |

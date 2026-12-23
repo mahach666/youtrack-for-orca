@@ -948,6 +948,9 @@ test('a server that does not tell its fields is asked once a minute, not in ever
   time = 60_000
   await search()
   assert.equal(reads.length, 2)
+  // Settings ask again at once.
+  await call('yt.fields', { server: 'one' })
+  assert.equal(reads.length, 3)
 })
 
 test('a State field of another type stays the status column', async () => {
@@ -993,6 +996,64 @@ test('status field names the CLI could misread are left out', async () => {
   })
   await setup({ settings: { columns: 'State' }, yt }).call('yt.issues.search', { server: 'one', query: 'q', offset: 0, limit: 5 })
   assert.deepEqual(seen[0][4], ['Stage'])
+})
+
+test('fields tells what the list shows, what the server has and which field is the status', async () => {
+  const localized = customField('Priority', 'enum[1]')
+  localized.customField.localizedName = 'Приоритет'
+  const { call, yt } = setup({
+    settings: { columns: 'State, Updated, Gone' },
+    yt: fakeYt({ filterFields: async () => ok([{ id: 'project', name: 'project' }, localized, customField('Stage', 'state[1]'), customField('Fix versions', 'version[*]'), customField('A, B', 'enum[1]')]) })
+  })
+  const r = await call('yt.fields', { server: 'one' })
+  assert.deepEqual(r, ok({
+    columns: ['State', 'Updated', 'Gone'],
+    fields: [{ name: 'Priority', label: 'Приоритет', status: true }, { name: 'Stage', status: true }, { name: 'Fix versions' }],
+    status: ['Stage'],
+    statusField: null
+  }))
+  strict(r)
+  assert.equal((await call('yt.fields', { server: 'nope' })).ok, false)
+  assert.equal(yt.calls.some((c) => c.name === 'listIssues'), false)
+})
+
+test('fields still answers the shown columns when the server does not list its fields', async () => {
+  const { call } = setup({ settings: { columns: 'State' }, yt: fakeYt({ filterFields: async () => fail('NETWORK', 'no route') }) })
+  assert.deepEqual(await call('yt.fields', { server: 'one' }), ok({ columns: ['State'], fields: [], status: [], statusField: null, fieldsError: 'no route' }))
+})
+
+test('fields.show writes the columns setting; names the setting cannot hold are refused', async () => {
+  const { call, orca } = setup({ settings: { columns: 'State' } })
+  assert.deepEqual(await call('yt.fields.show', { columns: ['Priority', 'State', 'Fix versions', 'state'] }), ok({ columns: ['Priority', 'State', 'Fix versions'] }))
+  assert.equal(await orca.settings.get('columns'), 'Priority, State, Fix versions')
+  assert.deepEqual(await call('yt.fields.show', { columns: [] }), ok({ columns: [] }))
+  assert.equal(await orca.settings.get('columns'), '')
+  for (const columns of [undefined, 'State', [1], ['A, B'], ['{x}'], [''], ['Summary'], ['x'.repeat(61)], Array.from({ length: 11 }, (_, i) => `F${i}`)]) {
+    assert.equal((await call('yt.fields.show', { columns })).ok, false, JSON.stringify(columns))
+  }
+  assert.equal(await orca.settings.get('columns'), '')
+})
+
+test('a status field chosen for a server is its status everywhere, until it is automatic again', async () => {
+  const listed = [customField('Stage', 'state[1]'), customField('Kanban State', 'enum[1]')]
+  const issue = withFields('DEMO-1', { Stage: ['State', 'Develop'], 'Kanban State': ['SingleEnum', 'Blocked'] })
+  const { call, state } = setup({ settings: { columns: 'State' }, yt: fakeYt({ filterFields: async () => ok(listed), listIssues: async () => ok([issue]), viewIssue: async () => ok(issue) }) })
+  const search = async (server) => (await call('yt.issues.search', { server, query: 'q', offset: 0, limit: 5 })).data
+  assert.deepEqual(await call('yt.fields.status', { server: 'one', field: 'Kanban State' }), ok({}))
+  assert.equal((await call('yt.fields', { server: 'one' })).data.statusField, 'Kanban State')
+  const list = await search('one')
+  assert.deepEqual(list.columns, ['Kanban State'])
+  assert.deepEqual(list.issues[0].state, { name: 'Blocked' })
+  assert.deepEqual((await call('yt.issue.get', { server: 'one', id: 'DEMO-1' })).data.state, { name: 'Blocked' })
+  assert.deepEqual((await call('yt.start.prepare', { server: 'one', id: 'DEMO-1' })).data.vars.state, 'Blocked')
+  assert.deepEqual((await search('two')).columns, ['Stage'])
+  assert.deepEqual(await call('yt.fields.status', { server: 'one', field: null }), ok({}))
+  assert.deepEqual((await search('one')).columns, ['Stage'])
+  for (const bad of [{ server: 'one', field: 'A, B' }, { server: 'one', field: 1 }, { server: 'one' }, { server: 'nope', field: 'Stage' }]) {
+    assert.equal((await call('yt.fields.status', bad)).ok, false, JSON.stringify(bad))
+  }
+  await state.forgetServer('one')
+  assert.equal(await state.statusField('one'), null)
 })
 
 test('settings.reset writes every declared setting back to its manifest default', async () => {

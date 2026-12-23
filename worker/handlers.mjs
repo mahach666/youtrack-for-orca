@@ -57,7 +57,7 @@ export function registerHandlers(orca, deps) {
   const templates = deps.templates ?? createTemplateStore(orca.storage)
   const drafts = deps.drafts ?? createDraftStore(orca.storage)
   const cliUpdates = createCliUpdates({ storage: orca.storage, getYoutrack: current, refreshYoutrack, now: deps.now })
-  const serverFields = createServerFields({ getYoutrack: current, now: deps.now })
+  const serverFields = createServerFields({ getYoutrack: current, state: deps.state, now: deps.now })
   const ctx = { ...deps, templates, drafts, cliUpdates, serverFields, platform: deps.platform ?? process.platform, homedir: deps.homedir ?? os.homedir(), orca, resolveServer, refreshYoutrack }
   Object.defineProperty(ctx, 'youtrack', { get: current, enumerable: true })
   registerYoutrackHandlers(ctx)
