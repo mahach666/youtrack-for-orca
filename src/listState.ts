@@ -1,5 +1,6 @@
 import { atom, read, set, update } from 'orca'
 import { DEFAULT_COLUMNS, parseColumns } from '../worker/query.mjs'
+import { locale } from '../worker/i18n/index.mjs'
 import { call, env, loadEnv, query, refreshTick, server, view, type Env } from './state'
 import { resetArticles } from './articleState'
 import type { IssueRow, SavedQuery } from './protocol'
@@ -226,7 +227,7 @@ export async function onServerChanged(): Promise<void> {
   set(currentIssue, null)
   set(listError, '')
   set(listStatus, 'loading')
-  const answer = await call('yt.env', {})
+  const answer = await call('yt.env', { locale: locale() })
   if (!answer.ok || answer.data.error) {
     set(switchFailed, true)
     set(listError, answer.ok ? (answer.data.error ?? '') : answer.message)
@@ -245,7 +246,7 @@ export const bumpRefresh = () => update(refreshTick, (n) => n + 1)
 
 /** The header's refresh: re-reads the server list and status, then reloads the views for the selected server. */
 export async function refreshAll(): Promise<void> {
-  const answer = await call('yt.env', {})
+  const answer = await call('yt.env', { locale: locale() })
   if (answer.ok && !answer.data.error) {
     const data = answer.data as Env
     if (!data.cli.found || data.servers.length === 0) return loadEnv()

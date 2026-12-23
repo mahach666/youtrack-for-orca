@@ -1,4 +1,5 @@
 import { atom, Box, Field, IconButton, Input, List, ListItem, read, set, Stack, Text, update } from 'orca'
+import { tr, trn } from '../../worker/i18n/index.mjs'
 
 export type ComboOption = {
   value: string
@@ -108,7 +109,7 @@ export function Combobox({ label, value, options, placeholder, disabled, onChang
           <List key={`${label}:chosen`} label={label}>
             <ListItem
               key={`${label}:toggle`}
-              title={chosen ? chosen.label : (placeholder ?? 'Choose…')}
+              title={chosen ? chosen.label : (placeholder ?? tr('Choose…'))}
               disabled={disabled}
               onPress={toggle}
             />
@@ -116,7 +117,7 @@ export function Combobox({ label, value, options, placeholder, disabled, onChang
         </Box>
         <IconButton
           icon={isOpen ? 'collapse' : 'expand'}
-          label={isOpen ? `Close ${label}` : `Open ${label}`}
+          label={isOpen ? tr('Close {label}', { label }) : tr('Open {label}', { label })}
           variant="ghost"
           size={compact ? 'sm' : undefined}
           disabled={disabled}
@@ -138,9 +139,9 @@ export function Combobox({ label, value, options, placeholder, disabled, onChang
         <Box key={`${label}:popup`} gap="xs" padding="xs" border radius="md">
           <Input
             type="search"
-            label={`Filter ${label}`}
+            label={tr('Filter {label}', { label })}
             labelHidden
-            placeholder="Type to filter…"
+            placeholder={tr('Type to filter…')}
             value={text}
             onChange={setText}
             onSubmit={() => {
@@ -150,8 +151,8 @@ export function Combobox({ label, value, options, placeholder, disabled, onChang
             }}
           />
           {note ? <Text muted size="sm">{note}</Text> : null}
-          {needle ? <Text muted size="xs">{count === 0 ? 'No matches' : count === 1 ? '1 match' : `${count} matches`}</Text> : null}
-          {shown.length > visible.length ? <Text muted size="xs">{`Showing the first ${limit} — type to narrow`}</Text> : null}
+          {needle ? <Text muted size="xs">{count === 0 ? tr('No matches') : trn(count, '{n} match', '{n} matches')}</Text> : null}
+          {shown.length > visible.length ? <Text muted size="xs">{tr('Showing the first {limit} — type to narrow', { limit })}</Text> : null}
           {visible.length > 0 ? (
             <Box maxHeight={LIST_HEIGHT} scroll="y" gap="xs">
               {sections(visible).map((section, index) => (

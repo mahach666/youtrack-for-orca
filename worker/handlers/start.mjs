@@ -10,12 +10,13 @@ import { toListedMeta, toValues, MAX_VALUES } from '../project-fields.mjs'
 import { columnKey } from '../query.mjs'
 import { safeValue } from '../prompt.mjs'
 import { safeHandle, shortMessage, unexpected, hasId, invalid, token, issueUrl, ISSUE_ID, ARTICLE_ID, settingString, capDetail, AGENT_ID, attempt, fallback, readSetting } from './common.mjs'
+import { tr } from '../i18n/index.mjs'
 
 /** How long the project list of a server is reused for matching branches. */
 const PROJECTS_MS = 10 * 60_000
 const DEFAULT_BRANCH_TEMPLATE = '{{id_lower}}-{{summary_slug}}'
-const noOrcaCli = () => fail(CODES.ORCA_CLI_NOT_FOUND, 'The Orca CLI was not found.')
-const tooLong = () => fail(CODES.PROMPT_TOO_LONG, `Prompt is longer than ${PROMPT_LIMIT} characters`)
+const noOrcaCli = () => fail(CODES.ORCA_CLI_NOT_FOUND, tr('The Orca CLI was not found.'))
+const tooLong = () => fail(CODES.PROMPT_TOO_LONG, tr('Prompt is longer than {max} characters', { max: PROMPT_LIMIT }))
 
 const NOT_SAVED = 'Started, but the plugin could not save it: this issue may not show its workspace or a finished notice.'
 
@@ -48,7 +49,7 @@ export function registerStartHandlers(ctx) {
       } catch {
         // logging is best effort
       }
-      return NOT_SAVED
+      return tr(NOT_SAVED)
     }
   }
 
@@ -213,7 +214,7 @@ export function registerStartHandlers(ctx) {
     data.finish = { comment: (await get('finishComment')) === true, ...(await finishFields(s.data.alias, id, issueFields, await get('finishState'))) }
     if (!repos.ok) data.reposError = shortMessage(repos.error.message)
     if (!ws.ok) data.workspacesError = shortMessage(ws.error.message)
-    if (!agents) data.agentsError = 'Installed agents could not be detected.'
+    if (!agents) data.agentsError = tr('Installed agents could not be detected.')
     return ok(data)
   })
 
@@ -265,7 +266,7 @@ export function registerStartHandlers(ctx) {
     if (typeof id !== 'string' || !ISSUE_ID.test(id)) return invalid('Invalid issue id')
     const bad = token(workspaceId, 'workspace')
     if (bad) return invalid(bad)
-    if (typeof agent !== 'string' || !agent) return invalid('Choose an agent')
+    if (typeof agent !== 'string' || !agent) return invalid(tr('Choose an agent'))
     const launch = checkLaunch({ agent, prompt })
     if (!launch.ok) return launch
     const s = await resolveServer(server)
@@ -359,7 +360,7 @@ export function registerStartHandlers(ctx) {
       const listed = await fallback(() => listWorkspaces(), null)
       if (!listed || listed.truncated || listed.list.some((w) => w.id === workspaceId)) throw e
       await links.prune(new Set(listed.list.map((w) => w.id)), snapshotAt)
-      return fail(CODES.NOT_FOUND, 'That workspace no longer exists.')
+      return fail(CODES.NOT_FOUND, tr('That workspace no longer exists.'))
     }
     return ok({})
   })

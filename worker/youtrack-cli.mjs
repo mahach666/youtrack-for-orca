@@ -3,6 +3,7 @@ import path from 'node:path'
 import { ok, fail, CODES } from './result.mjs'
 import { findOnPath, runProcess } from './exec.mjs'
 import { MAX_VALUES } from './project-fields.mjs'
+import { tr } from './i18n/index.mjs'
 
 const READ_MS = 15_000
 const WRITE_MS = 30_000
@@ -118,24 +119,24 @@ function missingInCli(text) {
   if (command) return `${command[2]} ${command[1]}`
   return /unknown flag: (--?[\w-]{1,40})/.exec(text)?.[1] ?? null
 }
-const newerCli = (what) => ({ code: CODES.UNKNOWN, message: `This needs a newer YouTrack CLI (it has no "${what}"). Update the YouTrack CLI and try again.` })
+const newerCli = (what) => ({ code: CODES.UNKNOWN, message: tr('This needs a newer YouTrack CLI (it has no "{what}"). Update the YouTrack CLI and try again.', { what }) })
 
 export function classifyCliError({ stderr, timedOut, spawnError, tooLarge }) {
-  if (spawnError === 'ENOENT') return { code: CODES.CLI_NOT_FOUND, message: 'The YouTrack CLI was not found.' }
+  if (spawnError === 'ENOENT') return { code: CODES.CLI_NOT_FOUND, message: tr('The YouTrack CLI was not found.') }
   if (spawnError) {
     // Found but not runnable, such as a folder or a file without permission to run it.
-    return { code: CODES.CLI_NOT_FOUND, message: `The YouTrack CLI could not be started (${spawnError}). Check the YouTrack CLI path in the plugin settings.` }
+    return { code: CODES.CLI_NOT_FOUND, message: tr('The YouTrack CLI could not be started ({error}). Check the YouTrack CLI path in the plugin settings.', { error: spawnError }) }
   }
-  if (tooLarge) return { code: CODES.UNKNOWN, message: 'The YouTrack CLI answered with more data than the plugin can read.' }
-  if (timedOut) return { code: CODES.TIMEOUT, message: 'The YouTrack CLI did not answer in time.' }
+  if (tooLarge) return { code: CODES.UNKNOWN, message: tr('The YouTrack CLI answered with more data than the plugin can read.') }
+  if (timedOut) return { code: CODES.TIMEOUT, message: tr('The YouTrack CLI did not answer in time.') }
   const err = parseCliError(stderr)
   if (!err) {
     const text = String(stderr ?? '').trim().split(/\r?\n/).filter(Boolean).pop()
     const missing = missingInCli(text ?? '')
     if (missing) return newerCli(missing)
-    return { code: CODES.UNKNOWN, message: text || 'The YouTrack CLI failed.' }
+    return { code: CODES.UNKNOWN, message: text || tr('The YouTrack CLI failed.') }
   }
-  const message = String(err.message ?? 'The YouTrack CLI failed.')
+  const message = String(err.message ?? tr('The YouTrack CLI failed.'))
   const missing = missingInCli(message)
   if (missing) return newerCli(missing)
   const c = err.code
@@ -168,7 +169,7 @@ export function createYoutrack({ bin, run = (args, opts) => runProcess(bin, args
     try {
       return ok(parse(r.stdout, r))
     } catch {
-      return fail(CODES.UNKNOWN, 'The YouTrack CLI returned an unexpected answer.')
+      return fail(CODES.UNKNOWN, tr('The YouTrack CLI returned an unexpected answer.'))
     }
   }
 

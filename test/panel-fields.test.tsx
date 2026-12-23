@@ -176,6 +176,15 @@ test('a typed value the issue refuses keeps the input and the text, and says why
   await view.unmount()
 })
 
+test('a refusal that names the field later in the sentence, as some languages do, names it once', async () => {
+  const message = 'El campo Points requiere un número entero'
+  const view = await opened(host({ 'yt.issue.setField': fail('INVALID_INPUT', message) }))
+  await edit(view, 'Points')
+  await view.type({ type: 'Input', label: 'Points' }, '1.5', { replace: true, submit: true })
+  assert.ok(view.find({ text: message }))
+  await view.unmount()
+})
+
 test('a long read-only value stays on one line, with the whole text in the tooltip of an info button', async () => {
   const long = 'The fix ships with the next version, and this note gets its number then.'
   const huge = 'x'.repeat(3000)

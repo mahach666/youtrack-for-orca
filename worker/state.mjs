@@ -1,7 +1,8 @@
 // Selected server, the last query used on each server, the saved searches shown there as quick views,
 // and what to offer when starting work: the Orca project last chosen for each YouTrack project (and an
 // optional default for each server), the field and value last chosen for the agent to set when done,
-// the project whose articles were shown last on each server, and the status field chosen for it.
+// the project whose articles were shown last on each server, the status field chosen for it, and Orca's
+// language as the panel last told it.
 
 import { createSerial } from './serial.mjs'
 
@@ -45,6 +46,13 @@ export function createStateStore(storage) {
     async setServer(alias) {
       await storage.set('server', alias)
     },
+    /** Orca's language tag; English until a panel was opened. */
+    async locale() {
+      const v = await storage.get('locale')
+      return typeof v === 'string' ? v : 'en'
+    },
+    /** @param {string} tag */
+    setLocale: (tag) => storage.set('locale', tag),
     /** @param {string} server @param {string} fallback */
     async getQuery(server, fallback) {
       const v = (await queries())[server]

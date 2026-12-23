@@ -4,6 +4,7 @@ import { clip, query } from '../state'
 import { applySort, columnOf, parseSort, withoutSort } from '../../worker/query.mjs'
 import { IssueRowActions, openDetail } from './IssueRowActions'
 import { day } from './IssueDetail'
+import { tr, trn } from '../../worker/i18n/index.mjs'
 import type { IssueRow, Value } from '../protocol'
 
 /** Option value of "no sort clause" (an option cannot have an empty value). */
@@ -33,7 +34,7 @@ function IssueItem({ row }: { row: IssueRow }) {
     // The status in the badge is not repeated; another status field the row has is shown.
     const inBadge = state && status.includes(key) && text === (state.label ?? state.name)
     if (key === 'updated' || (key === PRIORITY && priority) || inBadge) return []
-    if (key === 'created') return row.created > 0 ? [`Created ${day(row.created)}`] : []
+    if (key === 'created') return row.created > 0 ? [tr('Created {date}', { date: day(row.created) })] : []
     return text ? [key === ASSIGNEE ? text : `${labelOf(name)}: ${text}`] : []
   })
   const selected = read(selectedIssue) === row.id
@@ -60,7 +61,7 @@ function IssueItem({ row }: { row: IssueRow }) {
 /** The issues; the selected one is followed by its actions, and pressing it again opens its details. */
 export function IssueRows({ rows }: { rows: IssueRow[] }) {
   return (
-    <List label="Issues">
+    <List label={tr('Issues')}>
       {rows.flatMap((row) => [
         <IssueItem key={`issue:${row.id}`} row={row} />,
         read(selectedIssue) === row.id ? (
@@ -80,11 +81,11 @@ export function SortControl() {
   const names = read(columns)
   const busy = read(listStatus) === 'loading'
   const options = [
-    { value: NO_SORT, label: 'Default order' },
-    { value: 'updated', label: 'Updated' },
-    { value: 'created', label: 'Created' },
+    { value: NO_SORT, label: tr('Default order') },
+    { value: 'updated', label: tr('Updated') },
+    { value: 'created', label: tr('Created') },
     { value: 'id', label: 'ID' },
-    { value: 'summary', label: 'Summary' },
+    { value: 'summary', label: tr('Summary') },
     ...names.filter((name) => columnOf(name).startsWith('field:')).map((name) => ({ value: columnOf(name), label: labelOf(name) }))
   ]
   // A typed clause can name a field the list does not show.
@@ -94,7 +95,7 @@ export function SortControl() {
   return (
     <Row gap="xs" align="center">
       <Select
-        label="Sort by"
+        label={tr('Sort by')}
         labelHidden
         value={sort?.column ?? NO_SORT}
         disabled={busy}
@@ -102,8 +103,8 @@ export function SortControl() {
         onChange={(column) => (column === NO_SORT ? void runSearch(withoutSort(text)) : by(column, column === 'updated' || column === 'created' ? 'desc' : 'asc'))}
       />
       {sort ? (
-        <Button size="sm" variant="ghost" disabled={busy} tooltip="Turn the order" onPress={() => by(sort.column)}>
-          {sort.direction === 'asc' ? '↑ Ascending' : '↓ Descending'}
+        <Button size="sm" variant="ghost" disabled={busy} tooltip={tr('Turn the order')} onPress={() => by(sort.column)}>
+          {sort.direction === 'asc' ? tr('↑ Ascending') : tr('↓ Descending')}
         </Button>
       ) : null}
     </Row>
@@ -113,6 +114,6 @@ export function SortControl() {
 /** How many issues the query matches. */
 export const CountText = ({ count, more }: { count: number; more: boolean }) => (
   <Text muted size="sm">
-    {`${count}${more ? '+' : ''} ${count === 1 && !more ? 'issue' : 'issues'}`}
+    {trn(more ? Math.max(count, 2) : count, '{count} issue', '{count} issues', { count: `${count}${more ? '+' : ''}` })}
   </Text>
 )

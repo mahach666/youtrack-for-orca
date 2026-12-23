@@ -4,6 +4,7 @@ import { registerHandlers } from '../worker/handlers.mjs'
 import { createLinkStore, createLaunchTracker } from '../worker/links.mjs'
 import { createStateStore } from '../worker/state.mjs'
 import { ok, fail } from '../worker/result.mjs'
+import { locale, setLocale } from '../worker/i18n/index.mjs'
 import { fakeOrca } from './helpers.mjs'
 
 const SERVERS = [
@@ -57,7 +58,7 @@ function fakeCli(over = {}) {
   }
 }
 
-function setup({ yt = fakeYt(), cli = fakeCli(), host = {}, settings = {}, platform = 'darwin', agents, now = () => 1000 } = {}) {
+function setup({ yt = fakeYt(), cli = fakeCli(), host = {}, settings = {}, platform = 'darwin', agents, now = () => 1000, onLocale } = {}) {
   const orca = fakeOrca({
     host: { 'workspace.list': { workspaces: WS, truncated: false }, 'workspace.readContext': { branch: 'feat', displayName: 'feat', terminals: [] }, ...host },
     settings: { defaultQuery: 'for: me', branchTemplate: '{{id_lower}}-{{summary_slug}}', defaultAgent: 'claude', ...settings },
@@ -68,7 +69,7 @@ function setup({ yt = fakeYt(), cli = fakeCli(), host = {}, settings = {}, platf
   registerHandlers(orca, {
     youtrack: yt, orcaCli: cli, links, launches, state, platform,
     detectAgents: () => agents ?? { installed: ['claude'], other: ['codex'] },
-    now,
+    now, onLocale,
   })
   const call = (name, input) => orca.handlers.get(name)(input)
   return { orca, yt, cli, call, links, launches, state }
@@ -1478,4 +1479,26 @@ test('filters answers what the server filters by and the filters of the query', 
   assert.equal((await damaged.call('yt.filters', { server: 'one', query: 'a or b' })).ok, false)
   const unlisted = setup({ yt: fakeYt({ filterFields: async () => fail('NOT_FOUND', 'HTTP 404') }) })
   assert.deepEqual(await unlisted.call('yt.filters', { server: 'one', query: '' }), fail('NOT_FOUND', 'HTTP 404'))
+})
+
+test("yt.env takes Orca's language from the panel: messages follow it, and a change is stored and told once", async (t) => {
+  t.after(() => setLocale('en'))
+  let told = 0
+  const { call, state } = setup({ onLocale: () => told++ })
+  assert.equal(await state.locale(), 'en')
+  for (const input of [{ locale: 'ru-RU' }, { locale: 'ru-RU' }, undefined, { locale: 5 }, { locale: 'r'.repeat(101) }]) assert.equal((await call('yt.env', input)).ok, true)
+  assert.deepEqual([locale(), await state.locale(), told], ['ru-RU', 'ru-RU', 1])
+  assert.equal((await call('yt.issue.comment', { server: 'one', id: 'DEMO-1', text: ' ' })).error.message, 'Введите комментарий')
+  await call('yt.env', { locale: 'not a tag' })
+  assert.deepEqual([locale(), await state.locale(), told], ['en', 'en', 2])
+})
+
+test('a language that cannot be stored is still used', async (t) => {
+  t.after(() => setLocale('en'))
+  const { call, orca } = setup()
+  orca.storage.set = async () => {
+    throw new Error('full')
+  }
+  assert.equal((await call('yt.env', { locale: 'de' })).ok, true)
+  assert.equal(locale(), 'de')
 })

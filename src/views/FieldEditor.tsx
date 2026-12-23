@@ -2,13 +2,14 @@ import { Box, Grid, IconButton, Input, List, ListItem, Stack, Text, atom, read, 
 import { call, server } from '../state'
 import { refreshIssue } from './CommandBar'
 import { Combobox } from './Combobox'
+import { tr } from '../../worker/i18n/index.mjs'
 import type { FieldValues, IssueDetail } from '../protocol'
 
 /** Option value of "No value" (an option cannot have an empty value). */
 const CLEAR = '__clear__'
 
 /** Shown under a picker whose field offers more values than were sent. */
-export const cutNote = (name: string) => `Only the first 500 values are listed. Set another one with a command, such as "${name} <value>".`
+export const cutNote = (name: string) => tr('Only the first 500 values are listed. Set another one with a command, such as "{name} <value>".', { name })
 
 const LISTED = ['enum', 'state', 'user', 'version', 'ownedField', 'build']
 /** A field the panel can change: one value from a list. */
@@ -54,7 +55,7 @@ export function resetFieldEditor(): void {
 
 /** Why a write failed, naming the field unless the message already does. */
 const writeError = (field: string, code: string, message: string) =>
-  code === 'FORBIDDEN' ? 'You cannot change this issue.' : message.startsWith(field) ? message : `${field}: ${message}`
+  code === 'FORBIDDEN' ? tr('You cannot change this issue.') : message.includes(field) ? message : `${field}: ${message}`
 
 /** Saves one field's value (null empties it), then shows the issue as it is now. */
 async function save(issue: IssueDetail, field: string, value: string | null): Promise<void> {
@@ -80,8 +81,8 @@ export const valueOptions = (values: FieldValues['values']) =>
 
 /** Why the open list of a field has no options yet, or a note about them; '' when there is none. */
 function valuesNote(known: Values | undefined, name: string): string {
-  if (!known || known.status === 'loading') return 'Loading values…'
-  if (known.status === 'error') return known.forbidden ? `You cannot change ${name} on this issue.` : `${known.error} Change ${name} with a command instead.`
+  if (!known || known.status === 'loading') return tr('Loading values…')
+  if (known.status === 'error') return known.forbidden ? tr('You cannot change {name} on this issue.', { name }) : tr('{error} Change {name} with a command instead.', { error: known.error, name })
   return known.cut ? cutNote(name) : ''
 }
 
@@ -99,7 +100,7 @@ function FieldPicker({ issue, field }: { issue: IssueDetail; field: IssueDetail[
       value={null}
       placeholder={field.value}
       disabled={w?.busy}
-      options={field.required || options.length === 0 ? options : [{ value: CLEAR, label: 'No value', pinned: true }, ...options]}
+      options={field.required || options.length === 0 ? options : [{ value: CLEAR, label: tr('No value'), pinned: true }, ...options]}
       note={valuesNote(known, field.name)}
       onOpen={() => void loadFieldValues(issue.id, field.name)}
       onChange={(chosen) => void save(issue, field.name, chosen === CLEAR ? null : chosen)}
@@ -144,11 +145,11 @@ function FieldInput({ issue, field }: { issue: IssueDetail; field: IssueDetail['
             onSubmit={submit}
           />
         </Box>
-        <IconButton icon="close" label={`Cancel editing ${titleOf(field)}`} variant="ghost" size="sm" disabled={read(writing)?.busy} onPress={close} />
+        <IconButton icon="close" label={tr('Cancel editing {name}', { name: titleOf(field) })} variant="ghost" size="sm" disabled={read(writing)?.busy} onPress={close} />
       </Box>
       {text.trim() !== current ? (
         <Box paddingX="sm">
-          <Text muted size="xs">Enter to save</Text>
+          <Text muted size="xs">{tr('Enter to save')}</Text>
         </Box>
       ) : null}
     </Stack>

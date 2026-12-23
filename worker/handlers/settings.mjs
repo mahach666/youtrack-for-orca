@@ -3,6 +3,7 @@ import { ok } from '../result.mjs'
 import { fallback, invalid, readSetting, safeHandle, shortMessage, token } from './common.mjs'
 import { MAX_COLUMNS, parseColumns } from '../query.mjs'
 import { isFieldName, statusFields, toServerFields } from '../server-fields.mjs'
+import { tr } from '../i18n/index.mjs'
 
 const isId = (v) => typeof v === 'string' && v !== ''
 
@@ -38,7 +39,7 @@ export function registerSettingsHandlers(ctx) {
       const done = await fallback(async () => (await orca.settings.set(key, value), true), false)
       if (!done) failed.push(key)
     }
-    return failed.length ? invalid(`Some settings could not be reset: ${failed.join(', ')}`) : ok({})
+    return failed.length ? invalid(tr('Some settings could not be reset: {names}', { names: failed.join(', ') })) : ok({})
   })
 
   // The fields the list shows (the columns setting), those the server has, and its status field.
@@ -70,10 +71,10 @@ export function registerSettingsHandlers(ctx) {
 
   // The projects to choose from and each server's default; the panel lists the servers itself.
   handle('yt.servers.defaults', async () => {
-    const r = orcaCli ? await fallback(() => orcaCli.repos(), { ok: false, error: { message: 'Projects could not be listed.' } }) : null
+    const r = orcaCli ? await fallback(() => orcaCli.repos(), { ok: false, error: { message: tr('Projects could not be listed.') } }) : null
     const defaults = await fallback(() => state.serverRepos(), {})
     if (r?.ok && Array.isArray(r.data)) return ok({ repos: r.data, defaults })
-    return ok({ repos: [], reposError: r ? shortMessage(String(r.error?.message ?? 'Projects could not be listed.')) : 'The Orca CLI was not found.', defaults })
+    return ok({ repos: [], reposError: r ? shortMessage(String(r.error?.message ?? tr('Projects could not be listed.'))) : tr('The Orca CLI was not found.'), defaults })
   })
 
   /** `repoId` null or '' clears the default. */

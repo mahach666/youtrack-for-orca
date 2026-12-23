@@ -1,6 +1,7 @@
 // Checks that a worker answer has the shape the screens read, so data of any other shape is shown as
 // an error instead of breaking a render. Only fields the panel reads are checked. Answers made of
 // independent parts (issue rows, issue fields, comments) are repaired part by part instead.
+import { tr } from '../worker/i18n/index.mjs'
 
 type Check = (v: unknown) => boolean
 type Obj = Record<string, unknown>
@@ -103,7 +104,7 @@ function fixDetail(v: Obj): Obj {
   else delete out.articles
   out.descriptionMd = or(str, v.descriptionMd, '')
   out.comments = Array.isArray(v.comments) ? fixComments(v.comments) : []
-  if (!Array.isArray(v.comments)) out.commentsError = str(v.commentsError) ? v.commentsError : COMMENTS_FAILED
+  if (!Array.isArray(v.comments)) out.commentsError = str(v.commentsError) ? v.commentsError : tr(COMMENTS_FAILED)
   else if (!str(v.commentsError)) delete out.commentsError
   if (!num(v.commentsOmitted)) delete out.commentsOmitted
   if (v.truncated !== true) delete out.truncated
@@ -178,7 +179,7 @@ function fixPrepare(v: Obj): Obj {
   out.articles = keep(v.articles, (x) => str(x) && ARTICLE.test(x as string)).slice(0, 20)
   out.includeArticles = v.includeArticles === true
   for (const key of ['reposError', 'workspacesError', 'agentsError']) if (!str(v[key])) delete out[key]
-  if (!detected && !str(v.agentsError)) out.agentsError = 'Installed agents could not be detected.'
+  if (!detected && !str(v.agentsError)) out.agentsError = tr('Installed agents could not be detected.')
   return out
 }
 

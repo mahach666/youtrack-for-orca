@@ -173,13 +173,18 @@ seen less use.
   and changes in the panel, never on a timer, so the plugin sends no requests while you do not use it.
 - Desktop notification when an agent started from an issue finishes.
 - Command palette: "YouTrack: Open panel".
+- **Languages**: the panel, the status bar and the notifications are in the language of Orca: English,
+  Chinese (Simplified), French, German, Japanese, Korean, Portuguese (Brazil), Russian or Spanish, and
+  English for any other. After a change of Orca's language, open the panel again. The translations were
+  not reviewed by native speakers; corrections are welcome in `worker/i18n/`. Prompts, the built-in
+  templates, the plugin's settings in Orca and the messages of YouTrack and its CLI are not translated.
 
 ## Permissions
 
 | Permission           | Used for                                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------- |
 | `settings:own`       | Reading the plugin's settings below.                                                     |
-| `storage:own`        | The chosen server, the last query and the quick views of each server, prompt templates, which workspace was started for which issue, the project and when-done field and value remembered for each YouTrack project, the project whose articles were shown last and the status field chosen on each server, and the last YouTrack CLI update check and a skipped release. |
+| `storage:own`        | The chosen server, the last query and the quick views of each server, prompt templates, which workspace was started for which issue, the project and when-done field and value remembered for each YouTrack project, the project whose articles were shown last and the status field chosen on each server, the language of Orca, and the last YouTrack CLI update check and a skipped release. |
 | `workspace:read`     | Listing workspaces for Start and Open, finding the focused one and the issue its branch names, and forgetting links to removed workspaces. |
 | `workspace:write`    | The Open button (switches to the issue's workspace) and opening the right sidebar.        |
 | `agent:read`         | Noticing when an agent started from an issue has finished, and listing the agents of the focused workspace for Send to agent. |
@@ -271,6 +276,9 @@ JavaScript modules.
     orca plugin test ./         # unit and panel tests
     orca plugin check ./        # type-check and render the panel scenarios
     orca plugin validate ./     # manifest and file checks
+
+Texts are written in English inside `tr('…')`, and that text is the key in each file of `worker/i18n/`;
+`test/i18n.test.mjs` names the ones a language misses.
 
 GitHub Actions runs the tests and the manifest checks on every pull request and on `main`
 (`.github/workflows/test.yml`), with the test runtime and validator of the Orca release named there.

@@ -8,11 +8,12 @@ import { SearchBar } from './SearchBar'
 import { QuickViews } from './QuickViews'
 import { CurrentIssue } from './CurrentIssue'
 import { openCreate } from './CreateIssue'
+import { tr } from '../../worker/i18n/index.mjs'
 
 function QueryButtons({ showReset }: { showReset: boolean }) {
   return showReset ? (
     <Button variant="outline" onPress={() => void runSearch(defaultQuery())}>
-      Reset to default
+      {tr('Reset to default')}
     </Button>
   ) : null
 }
@@ -27,7 +28,7 @@ function Results() {
         <Stack gap="xs">
           <Text>{read(listError)}</Text>
           <Button variant="ghost" onPress={() => void refreshList()}>
-            Retry
+            {tr('Retry')}
           </Button>
         </Stack>
       </Callout>
@@ -35,15 +36,15 @@ function Results() {
   }
   if (status === 'invalid') {
     return (
-      <EmptyState title="Query error" description="YouTrack could not parse this query.">
+      <EmptyState title={tr('Query error')} description={tr('YouTrack could not parse this query.')}>
         <QueryButtons showReset />
       </EmptyState>
     )
   }
-  if (status === 'idle' || (status === 'loading' && rows.length === 0)) return <Skeleton shape="text" lines={6} label="Loading issues" />
+  if (status === 'idle' || (status === 'loading' && rows.length === 0)) return <Skeleton shape="text" lines={6} label={tr('Loading issues')} />
   if (status === 'ok' && rows.length === 0) {
     return (
-      <EmptyState title="No issues match this query" description={current}>
+      <EmptyState title={tr('No issues match this query')} description={current}>
         <QueryButtons showReset={current !== defaultQuery()} />
       </EmptyState>
     )
@@ -56,27 +57,27 @@ function Results() {
       <Row gap="xs" align="center" justify="between" wrap>
         <Row gap="xs" align="center">
           <CountText count={known ? read(total) : rows.length} more={!known && read(hasMore)} />
-          {status === 'loading' ? <Spinner label="Loading issues" labelHidden /> : null}
+          {status === 'loading' ? <Spinner label={tr('Loading issues')} labelHidden /> : null}
         </Row>
         <SortControl />
       </Row>
       <IssueRows rows={rows} />
       {more ? (
         <Button variant="outline" disabled={read(loadingMore) || status === 'loading'} onPress={() => void loadMore()}>
-          Load more
+          {tr('Load more')}
         </Button>
       ) : null}
       {capped ? (
         <Text muted size="sm">
-          Showing the first 500 issues. Refine the query.
+          {tr('Showing the first 500 issues. Refine the query.')}
         </Text>
       ) : null}
       {read(linksFailed) ? (
         <Row gap="xs" align="center">
           <Text muted size="sm">
-            Workspace links could not be loaded.
+            {tr('Workspace links could not be loaded.')}
           </Text>
-          <IconButton icon="refresh" label="Reload workspace links" variant="ghost" onPress={() => void loadLinks()} />
+          <IconButton icon="refresh" label={tr('Reload workspace links')} variant="ghost" onPress={() => void loadLinks()} />
         </Row>
       ) : null}
       {read(moreError) ? (
@@ -96,7 +97,7 @@ export function IssueList() {
       <Row gap="xs" align="start" justify="between">
         <QuickViews />
         <Button variant="outline" size="sm" onPress={openCreate}>
-          New issue
+          {tr('New issue')}
         </Button>
       </Row>
       <SearchBar />

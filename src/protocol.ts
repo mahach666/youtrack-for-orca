@@ -143,9 +143,9 @@ export type FinishChoice = { field: string; state: string }
 declare module 'orca' {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- declaration merging needs an interface
   interface PluginRequests {
-    /** Without the YouTrack CLI: `cli.found` false and no servers (not an error). */
+    /** Without the YouTrack CLI: `cli.found` false and no servers (not an error). `locale`: Orca's language, which only a panel is told. */
     'yt.env': {
-      input: Record<string, never>
+      input: { locale: string }
       output: Result<{
         cli: { found: boolean; version?: string }
         orcaCli: { found: boolean }
