@@ -13,6 +13,10 @@ export type ListStatus = 'idle' | 'loading' | 'ok' | 'invalid' | 'error'
 export const issues = atom<IssueRow[]>([])
 /** The custom fields shown as columns, as the last search answered (the columns setting). */
 export const columns = atom<string[]>(parseColumns(DEFAULT_COLUMNS))
+/** Those of the columns that hold the status. */
+export const statusColumns = atom<string[]>(['State'])
+/** Names of the columns in the account's language, by column key. */
+export const fieldLabels = atom<Record<string, string>>({})
 /** Number of issues the query matches (rows.length when the worker could not count). */
 export const total = atom(0)
 /** False when the worker could not count: `total` then only holds the first page's length. */
@@ -66,6 +70,8 @@ export async function runSearch(text: string, { keepDraft = false }: { keepDraft
     set(lastPageFull, answer.data.issues.length >= PAGE_SIZE)
     set(hasMore, answer.data.hasMore)
     if (answer.data.columns) set(columns, answer.data.columns)
+    if (answer.data.status) set(statusColumns, answer.data.status)
+    set(fieldLabels, answer.data.labels ?? {})
     set(listError, '')
     set(listStatus, 'ok')
     void call('yt.setQuery', { server: current, query: text })
@@ -120,6 +126,8 @@ export async function loadMore(): Promise<void> {
   set(issues, next)
   // Issues of another project can keep their status in a field no earlier page had.
   if (answer.data.columns) set(columns, mergeColumns(read(columns), answer.data.columns))
+  if (answer.data.status) set(statusColumns, [...new Set([...read(statusColumns), ...answer.data.status])])
+  update(fieldLabels, (all) => ({ ...all, ...answer.data.labels }))
   set(lastPageFull, answer.data.issues.length >= PAGE_SIZE)
   set(hasMore, answer.data.hasMore && next.length < MAX_ISSUES && answer.data.issues.length > 0)
 }

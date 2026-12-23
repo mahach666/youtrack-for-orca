@@ -1,5 +1,6 @@
 import { assert, mount, mockHost, test } from 'orca/testing'
 import * as panel from '../src/panel'
+import { listOf, openIssue } from './list'
 import { optionsOf, pick, shown } from './combo'
 
 const ok = <T,>(data: T) => ({ ok: true as const, data })
@@ -40,7 +41,7 @@ const calls = (host: any, name: string) => host.callsOf('plugin.request').filter
 const promptOf = (view: any) => view.find({ type: 'Textarea', label: 'Prompt' }).props.value
 const openStart = async (host: any) => {
   const view = await mount(panel, { host })
-  await view.activateRow(view.find({ type: 'Table' }), 'DEMO-1')
+  await openIssue(view, 'DEMO-1')
   await view.press({ role: 'button', text: 'Start →' })
   return view
 }
@@ -138,7 +139,7 @@ test('the settings button opens the templates, marking the default; Back returns
   assert.equal(view.findAll({ type: 'Badge', text: 'Default' }).length, 1)
   assert.equal(view.find({ role: 'button', label: 'Make Alpha the default' }).disabled, true)
   await view.press({ role: 'button', text: '← Back' })
-  assert.ok(view.find({ type: 'Table' }))
+  assert.ok(listOf(view))
   clean(view)
   await view.unmount()
 })

@@ -12,14 +12,18 @@ const UPDATE_CHECK_MS = 30_000
 // The CLI gives an upgrade up to 10 minutes.
 const UPGRADE_MS = 11 * 60_000
 const ISSUE_FIELDS = 'idReadable,summary,created,updated,resolved,State,Priority,Assignee'
+/** What is read of a value: its name in the account's language and its color too, which the plain names leave out. */
+const VALUE = 'name,localizedName,color(background),login,fullName,text,presentation,minutes,$type'
+/** The names select the custom fields, this what is read of each. */
+const LIST_VALUES = `customFields(name,$type,value(${VALUE}))`
 /** The list's fields plus the columns' custom fields, each once (names compare without case). */
 const listFields = (columns) => {
   const names = ISSUE_FIELDS.split(',')
   const seen = new Set(names.map((n) => n.toLowerCase()))
   for (const c of columns) if (!seen.has(c.toLowerCase())) seen.add(c.toLowerCase()) && names.push(c)
-  return names.join(',')
+  return `${names.join(',')},${LIST_VALUES}`
 }
-const VIEW_FIELDS = 'tags(name),reporter(login,fullName),customFields(name,value(name,login,fullName,text,presentation,minutes,$type),$type,projectCustomField(emptyFieldText,canBeEmpty,field(fieldType(id)))),mentionedArticles(idReadable,summary)'
+const VIEW_FIELDS = `tags(name),reporter(login,fullName),customFields(name,value(${VALUE}),$type,projectCustomField(emptyFieldText,canBeEmpty,field(localizedName,fieldType(id)))),mentionedArticles(idReadable,summary)`
 const CLI_ENV = Object.freeze({ YOUTRACK_NO_UPDATE: '1', NO_COLOR: '1' })
 /** One page of a scan of articles; the scan reads page after page up to its cap. */
 const ARTICLE_PAGE = 500

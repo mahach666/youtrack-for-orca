@@ -7,7 +7,8 @@ export type ErrorCode =
   | 'ORCA_CLI_NOT_FOUND' | 'ORCA_CLI_FAILED' | 'TIMEOUT' | 'PROMPT_TOO_LONG' | 'UNKNOWN'
 export type Result<T> = { ok: true; data: T } | { ok: false; error: { code: ErrorCode; message: string } }
 
-export type Value = { name: string; color?: string }
+/** `label`: the name in the account's language; `tone`: the nearest to the value's color in YouTrack. */
+export type Value = { name: string; label?: string; tone?: 'danger' | 'warning' | 'success' }
 export type User = { login: string; fullName: string }
 /** `truncated`: the text was cut; the UI can offer "Open in browser". */
 export type Comment = { id: string; author: User; created: number; textMd: string; truncated?: true }
@@ -19,8 +20,8 @@ export type IssueRow = {
   fields?: Record<string, string>
 }
 export type IssueDetail = IssueRow & {
-  /** Every custom field of the issue as display strings, in the order YouTrack lists them, with how it is changed. */
-  fields: ({ name: string; value: string } & Partial<Omit<FieldMeta, 'name'>>)[]
+  /** Every custom field of the issue as display strings, in the order YouTrack lists them, with how it is changed; `label`: its name in the account's language. */
+  fields: ({ name: string; label?: string; value: string } & Partial<Omit<FieldMeta, 'name'>>)[]
   project: { shortName: string; name: string }; type?: Value; descriptionMd: string; comments: Comment[]
   /** Who created the issue, when the CLI says. */
   reporter?: User
@@ -101,7 +102,8 @@ export type StartPrepare = {
   finish?: { comment: boolean; field: string | null; fields: FinishField[] }
 }
 
-export type FinishField = { name: string; values: string[]; state: string }
+/** `label` and `labels` (by value) are the names in the account's language, where they differ. */
+export type FinishField = { name: string; label?: string; values: string[]; labels?: Record<string, string>; state: string }
 
 /** An agent in the focused workspace; `title` and `agent` are '' when Orca does not say. */
 export type Agent = { terminalId: string; title: string; agent: string }
@@ -161,7 +163,7 @@ declare module 'orca' {
     /** limit <= 50, offset + limit <= 500; `total` only when offset is 0. */
     'yt.issues.search': {
       input: { server: string; query: string; offset: number; limit: number }
-      output: Result<{ issues: IssueRow[]; hasMore: boolean; total?: number; columns?: string[] }>
+      output: Result<{ issues: IssueRow[]; hasMore: boolean; total?: number; columns?: string[]; status?: string[]; labels?: Record<string, string> }>
     }
     /** Fails only when the issue itself cannot be read; failed comments are reported in `commentsError`. */
     'yt.issue.get': { input: { server: string; id: string }; output: Result<IssueDetail> }

@@ -921,8 +921,8 @@ test('issues.search shows the field a server keeps the status in', async () => {
 
 test('with several status fields only the ones that hold a status here are columns, State first', async () => {
   const fields = ok([customField('Ready for Doc', 'state[1]'), customField('Stage', 'state[1]'), customField('State', 'state[1]')])
-  const search = async (issues, query = 'q') => {
-    const { call } = setup({ settings: { columns: 'State' }, yt: fakeYt({ filterFields: async () => fields, listIssues: async () => ok(issues) }) })
+  const search = async (issues, query = 'q', columns = 'State') => {
+    const { call } = setup({ settings: { columns }, yt: fakeYt({ filterFields: async () => fields, listIssues: async () => ok(issues) }) })
     return (await call('yt.issues.search', { server: 'one', query, offset: 0, limit: 5 })).data
   }
   const both = withFields('A-1', { State: ['State', 'Open'], 'Ready for Doc': ['State', 'Yes'] })
@@ -934,6 +934,12 @@ test('with several status fields only the ones that hold a status here are colum
   assert.deepEqual((await search([])).columns, ['State'])
   // The column the list is sorted by stays, so its direction can be turned.
   assert.deepEqual((await search([both], 'q sort by: Stage desc')).columns, ['State', 'Stage'])
+  // A second status field an issue has is told only when it was asked for: named in the setting or sorted by.
+  const review = withFields('C-1', { State: ['State', 'Open'], Stage: ['State', 'Review'] })
+  const told = async (query, columns) => (await search([stage, review], query, columns)).issues.map((i) => i.fields)
+  assert.deepEqual(await told('q'), [{ 'field:stage': 'Review' }, { 'field:state': 'Open' }])
+  assert.deepEqual((await told('q sort by: Stage'))[1], { 'field:state': 'Open', 'field:stage': 'Review' })
+  assert.deepEqual((await told('q', 'State, Stage'))[1], { 'field:state': 'Open', 'field:stage': 'Review' })
 })
 
 test('a server that does not tell its fields is asked once a minute, not in every search', async () => {
@@ -972,7 +978,7 @@ test('the usual status names are tried when the server does not list its fields'
   }
 })
 
-test('the fields of a server are read once until the panel is refreshed, and only for a status column', async () => {
+test('the fields of a server are read once until the panel is refreshed, and only for a custom field', async () => {
   const { call, yt } = setup({ settings: { columns: 'State' } })
   const search = (server) => call('yt.issues.search', { server, query: 'q', offset: 0, limit: 5 })
   const reads = () => yt.calls.filter((c) => c.name === 'filterFields').map((c) => c.a[0])
@@ -983,9 +989,22 @@ test('the fields of a server are read once until the panel is refreshed, and onl
   await call('yt.env')
   await search('one')
   assert.deepEqual(reads(), ['one', 'two', 'one'])
-  const without = setup({ settings: { columns: 'Priority' } })
+  const without = setup({ settings: { columns: 'Created, Updated' } })
   await without.call('yt.issues.search', { server: 'one', query: 'q', offset: 0, limit: 5 })
   assert.equal(without.yt.calls.some((c) => c.name === 'filterFields'), false)
+})
+
+test('issues.search names the status columns and the fields in the language of the account', async () => {
+  const fix = customField('Fix versions', 'version[*]')
+  fix.customField.localizedName = 'Версии'
+  const other = customField('Type', 'enum[1]')
+  other.customField.localizedName = 'Тип'
+  const yt = fakeYt({ filterFields: async () => ok([fix, other, customField('Stage', 'state[1]')]), listIssues: async () => ok([withFields('A-1', { Stage: ['State', 'Develop'] })]) })
+  const search = async (columns) => (await setup({ settings: { columns }, yt }).call('yt.issues.search', { server: 'one', query: 'q', offset: 0, limit: 5 })).data
+  const both = await search('fix versions, State, Updated')
+  assert.deepEqual([both.status, both.labels], [['Stage'], { 'field:fix versions': 'Версии' }])
+  const none = await search('Updated')
+  assert.deepEqual([none.status, none.labels], [[], {}])
 })
 
 test('status field names the CLI could misread are left out', async () => {
@@ -1322,6 +1341,17 @@ test('start.prepare offers the single-value state and enum fields to set when do
   })
   const plain = await setup({ settings: { finishState: 'Done' } }).call('yt.start.prepare', { server: 'one', id: 'DEMO-3' })
   assert.deepEqual(plain.data.finish, { comment: false, field: null, fields: [] })
+})
+
+test('start.prepare names the finish fields and values in the language of the account, beside the names it sets', async () => {
+  const stage = customField('Stage', 'state[1]')
+  stage.customField.localizedName = 'Стадия'
+  const yt = fielded({ filterFields: async () => ok([stage]), fieldValues: async (s, id, field) => ok(field === 'Stage' ? [{ name: 'Open', localizedName: 'Открыта' }, { name: 'Done' }] : [{ name: 'Major' }]) })
+  const r = await setup({ yt, settings: { finishState: 'Open' } }).call('yt.start.prepare', { server: 'one', id: 'DEMO-3' })
+  assert.deepEqual(r.data.finish.fields, [
+    { name: 'Stage', label: 'Стадия', values: ['Open', 'Done'], labels: { Open: 'Открыта' }, state: 'Open' },
+    { name: 'Priority', values: ['Major'], state: '' }
+  ])
 })
 
 test('start.prepare picks the field that has a value from the setting, else the first state field', async () => {

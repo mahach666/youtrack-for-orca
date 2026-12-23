@@ -45,6 +45,7 @@ export function Header() {
       <Row gap="xs" align="end" wrap>
         <Select
           label="Server"
+          labelHidden
           value={read(server) ?? undefined}
           options={servers.map((item) => ({ value: item.alias, label: item.alias }))}
           onChange={(value) => void choose(value)}

@@ -1,6 +1,6 @@
 // The fields each server filters its issues by, and which of them hold the status of an issue.
 import { attempt, fallback, unexpected } from './handlers/common.mjs'
-import { MAX_COLUMNS, isStatus, parseColumns } from './query.mjs'
+import { MAX_COLUMNS, columnKey, isStatus, parseColumns } from './query.mjs'
 
 /** Names a status field usually has, tried when the server does not tell its fields. */
 const STATUS_NAMES = ['State', 'Stage', 'Status', 'Статус', 'Состояние', 'Стадия', 'Этап']
@@ -68,6 +68,13 @@ export function createServerFields({ getYoutrack, state, now }) {
     clear: () => known.clear(),
     list,
     chosen,
+    /** The names of these fields in the account's language, by column key, for those that have one. */
+    async labels(alias, names) {
+      const r = names.length ? await list(alias) : null
+      const keys = new Set(names.map(columnKey))
+      const named = toServerFields(r?.ok ? r.data : null).filter((f) => f.label && keys.has(columnKey(f.name)))
+      return Object.fromEntries(named.map((f) => [columnKey(f.name), f.label]))
+    },
     /** The names the status of an issue is looked for in, the first filled one counts. */
     async status(alias) {
       const name = await chosen(alias)

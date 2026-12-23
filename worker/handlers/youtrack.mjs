@@ -116,16 +116,27 @@ export function registerYoutrackHandlers(ctx) {
     const counting = offset === 0 ? attempt(() => ctx.youtrack.countIssues(s.data.alias, query)) : null
     const status = showsStatus(names) ? await serverFields.status(s.data.alias) : []
     const fields = customFields(withStatus(names, status))
-    const [list, count] = await Promise.all([ctx.youtrack.listIssues(s.data.alias, query, offset, Math.min(size + 1, room), fields), counting])
+    const [list, count, labels] = await Promise.all([
+      ctx.youtrack.listIssues(s.data.alias, query, offset, Math.min(size + 1, room), fields),
+      counting,
+      serverFields.labels(s.data.alias, fields)
+    ])
     if (!list.ok) return list
     if (!Array.isArray(list.data)) return unexpected()
-    const issues = unique(list.data.slice(0, size).filter(hasId)).map((r) => toIssueRow(r, s.data.url, fields, status[0]))
+    const issues = unique(list.data.slice(0, size).filter(hasId)).map((r) => toIssueRow(r, s.data.url, fields, status))
     // The status of an issue is the first of these fields it has filled; the others are not columns,
     // except the one the list is sorted by.
     const used = new Set(issues.map((issue) => status.find((name) => issue.fields?.[columnKey(name)])))
     const sorted = parseSort(query)?.column
     const shown = status.filter((name) => used.has(name) || columnKey(name) === sorted)
-    const data = { issues, hasMore: list.data.length > size, columns: withStatus(names, shown.length ? shown : status.slice(0, 1)) }
+    const statusColumns = shown.length ? shown : status.slice(0, 1)
+    // A second status field an issue has filled is told only when it was asked for.
+    const asked = new Set([...names.map(columnKey), sorted])
+    for (const { fields: texts = {} } of issues) {
+      const filled = status.map(columnKey).filter((key) => texts[key])
+      for (const key of filled.slice(1)) if (!asked.has(key)) delete texts[key]
+    }
+    const data = { issues, hasMore: list.data.length > size, columns: withStatus(names, statusColumns), status: statusColumns, labels }
     if (count?.ok) data.total = count.data
     return ok(data)
   })
@@ -143,7 +154,7 @@ export function registerYoutrackHandlers(ctx) {
     if (!hasId(view.data)) return unexpected()
     // The issue is shown without its comments or links when only they fail; the panel can load comments again.
     const loaded = comments.ok && Array.isArray(comments.data)
-    const issue = toIssueDetail(view.data, loaded ? comments.data : null, s.data.url, await serverFields.chosen(s.data.alias))
+    const issue = toIssueDetail(view.data, loaded ? comments.data : null, s.data.url, await serverFields.status(s.data.alias))
     if (links.ok && Array.isArray(links.data)) issue.links = capLinks(toLinks(links.data))
     else issue.linksError = LINKS_FAILED
     const detail = capDetail(issue)

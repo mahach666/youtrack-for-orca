@@ -103,14 +103,15 @@ export const withoutSort = (query) => String(query ?? '').replace(CLAUSE, (m) =>
  * @param {string} query
  * @param {string} column key of SORT_FIELDS, or a custom field's column key
  * @param {string} [name] the custom field's name as written in the setting
+ * @param {'asc' | 'desc'} [direction] without one, a column already sorted by is turned, another starts ascending
  * @returns {string}
  */
-export function applySort(query, column, name) {
+export function applySort(query, column, name, direction) {
   const custom = column.startsWith('field:') ? (name ?? column.slice('field:'.length)) : null
   const field = custom ? (BARE.test(custom) ? custom : `{${custom}}`) : SORT_FIELDS[/** @type {keyof typeof SORT_FIELDS} */ (column)]
   if (!field) throw new Error(`Unknown sort column: ${column}`)
   const current = parseSort(query)
-  const direction = current && current.column === column && current.direction === 'asc' ? 'desc' : 'asc'
+  const turned = current && current.column === column && current.direction === 'asc' ? 'desc' : 'asc'
   const base = withoutSort(query)
-  return `${base ? base + ' ' : ''}sort by: ${field} ${direction}`
+  return `${base ? base + ' ' : ''}sort by: ${field} ${direction ?? turned}`
 }

@@ -5,7 +5,7 @@ of them: in a new worktree or in the workspace you are in, with a prompt built f
 
 This is an unofficial plugin.
 
-![The issue list: the Issues and Articles tabs, quick views, New issue, the query, saved searches, sortable columns and the actions of the selected issue](images/issues.png)
+![The issue list: the Issues and Articles tabs, quick views, New issue, the query, saved searches, the issues and the actions of the selected issue](images/issues.png)
 
 | Issue details | Start work on an issue | New issue |
 | --- | --- | --- |
@@ -43,8 +43,8 @@ now, run `orca plugin update maxfedorov.youtrack-for-orca`. **Remove:** Settings
    **Add server**, then sign in in the browser. If that does not work, use the terminal command the
    panel shows. More servers: the **+** next to the server choice.
 3. **Find issues:** type a YouTrack query (`Assignee: me #Unresolved`, `project: ABC State: Open`) and press
-   Enter, or choose a saved search. Press a column header to sort. Double-click a row, or press the
-   details button, to see the issue with its fields, links and comments.
+   Enter, or choose a saved search. Choose what to sort by above the list. Press an issue to see its
+   actions; press it again, or the details button, to see the issue with its fields, links and comments.
 4. **Start work:** select an issue and press **Start →**. Choose a new worktree (project, name, base
    branch) or the current workspace, the agent and the prompt template, check the prompt, and press
    **Start**. Orca creates the worktree and starts the agent there; the issue then offers **Open →**,
@@ -85,10 +85,12 @@ seen less use.
   `feature/DEMO-42`). A workspace whose branch names an issue of one of the server's projects also gives
   that issue **Open →**, even when the plugin did not create it (unless it was started for another server).
 - Star button (☆) to save the current query as a saved search.
-- Columns sort when you press their header. After ID and Summary come the columns of the *Issue list
-  columns* setting, in its order: custom fields and the Created and Updated dates (State, Priority,
-  Assignee, Created, Updated unless you change it); a field no issue in the list has is left out.
-  Refresh, or changing the server, reloads the list.
+- Each issue shows its summary, then its ID and the fields of the *Issue list columns* setting (State,
+  Priority, Assignee, Created, Updated unless you change it): the priority and the status as badges, in
+  the tone nearest to their color in YouTrack, the others by name; a field the issue does not have is
+  left out. ✓ marks a resolved issue. Names and values are in the language of your YouTrack account.
+- **Sort by** above the list sorts by any shown field; the button next to it turns the order. Both write
+  the `sort by:` part of the query and leave the rest as it is.
 - Issue details: who created the issue and when, tags, fields, description and comments. Open
   blockers ("depends on") are named at the top, one press from their details, and subtasks show how
   many are done. The × in a tag removes it from the issue.
@@ -195,8 +197,8 @@ Only two programs, always with an argument list and never through a shell:
 - `orca`, to list projects and branches, create worktrees and launch agents.
 
 Articles are read with `youtrack raw` on `/api/articles` (`youtrack article list` prints the whole
-text of every article), a page of 500 at a time. The fields that can hold the status come from
-`/api/filterFields`.
+text of every article), a page of 500 at a time. The fields that can hold the status, and those to sort
+by, come from `/api/filterFields`.
 
 The plugin makes no network requests of its own, stores no tokens and collects no data about you;
 everything that talks to YouTrack goes through the CLI. So does the update check: the CLI asks
@@ -224,7 +226,7 @@ GitHub for its latest release.
 | Setting                 | Default                                | Meaning                                                                 |
 | ----------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
 | Default query           | `for: me #Unresolved`                  | Query used on first open of each server. The default runs as `Assignee: me #Unresolved`, which YouTrack reads in every account language. |
-| Issue list columns      | `State, Priority, Assignee, Created, Updated` | Columns after ID and Summary, separated by commas (at most 10): custom fields such as `Fix versions`, and `Created` or `Updated`. `State` stands for the status field of the server, whatever its name (`Stage`, `Status` and others). |
+| Issue list columns      | `State, Priority, Assignee, Created, Updated` | Fields shown with each issue, separated by commas (at most 10): custom fields such as `Fix versions`, and `Created` or `Updated`. `State` stands for the status field of the server, whatever its name (`Stage`, `Status` and others). |
 | Branch name template    | `{{id_lower}}-{{summary_slug}}`        | Name of the new workspace and branch.                                   |
 | Default agent           | `claude`                               | Agent id (for example `claude`, `codex`) preselected in the Start view; empty means no agent, terminal only. |
 | Default launch mode     | New worktree                           | "Run in" choice preselected in the Start view: `New worktree` or `Current workspace`. |

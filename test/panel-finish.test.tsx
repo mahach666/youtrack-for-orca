@@ -1,5 +1,6 @@
 import { assert, mount, mockHost, test } from 'orca/testing'
 import * as panel from '../src/panel'
+import { openIssue } from './list'
 
 const ok = <T,>(data: T) => ({ ok: true as const, data })
 const fail = (code: string, message: string) => ({ ok: false as const, error: { code, message } })
@@ -28,7 +29,7 @@ function host(finish: unknown, over: Record<string, unknown> = {}) {
 const calls = (h: any, name: string) => h.callsOf('plugin.request').filter((c: any) => c.name === name)
 async function start(h: any) {
   const view = await mount(panel, { host: h })
-  await view.activateRow(view.find({ type: 'Table' }), 'DEMO-1')
+  await openIssue(view, 'DEMO-1')
   await view.press({ role: 'button', text: 'Start →' })
   return view
 }
@@ -65,6 +66,20 @@ test('with several fields to choose from, another field starts at its own first 
   assert.ok(promptOf(view).endsWith("issue field set -- DEMO-1 'State' 'Fixed'"))
   await view.press({ role: 'button', text: 'Start' })
   assert.deepEqual(calls(h, 'yt.start.run')[0].input.finish, { field: 'State', state: 'Fixed' })
+  await view.unmount()
+})
+
+test('fields and values show in the language of the account, the prompt keeps their own names', async () => {
+  const h = host({
+    comment: false, field: 'Stage',
+    fields: [{ name: 'Stage', label: 'Стадия', values: ['Open', 'Done'], labels: { Open: 'Открыта' }, state: '' }, { name: 'Type', values: ['Bug'], state: '' }]
+  })
+  const view = await start(h)
+  assert.deepEqual(view.find({ type: 'Select', label: 'Field to set when done' }).props.options.map((o: any) => o.label), ['Стадия', 'Type'])
+  const values = view.find({ type: 'Select', label: 'Then set Стадия to' })
+  assert.deepEqual(values.props.options.map((o: any) => o.label), ["Don't change", 'Открыта', 'Done'])
+  await view.select({ type: 'Select', label: 'Then set Стадия to' }, 'Open')
+  assert.ok(promptOf(view).endsWith("issue field set -- DEMO-1 'Stage' 'Open'"))
   await view.unmount()
 })
 
