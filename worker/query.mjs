@@ -96,6 +96,9 @@ export function parseSort(query) {
   return { column, direction: /^(desc|по убыв)/i.test(clause?.[2] ?? '') ? 'desc' : 'asc' }
 }
 
+/** Where the sort clauses are, as [start, end) pairs. @param {string} query */
+export const clauseSpans = (query) => [...query.matchAll(CLAUSE)].filter((m) => !isText(m[0])).map((m) => [m.index, m.index + m[0].length])
+
 /** The query without its sort clauses. @param {string} query */
 export const withoutSort = (query) => String(query ?? '').replace(CLAUSE, (m) => (isText(m) ? m : ' ')).trim()
 

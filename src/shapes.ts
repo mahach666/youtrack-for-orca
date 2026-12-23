@@ -258,6 +258,11 @@ const REPAIRS: Record<string, { core: Check; fix: (v: Obj) => unknown }> = {
       return out
     }
   },
+  'yt.filters': {
+    core: shape({ fields: Array.isArray, terms: list(shape({ field: id, values: list(id), start: num, end: num })) }),
+    fix: (v) => ({ fields: keep(v.fields, shape({ id, label: id })), terms: v.terms, editable: v.editable === true })
+  },
+  'yt.filters.values': { core: shape({ values: Array.isArray }), fix: (v) => ({ values: keep(v.values, shape({ value: id, label: id })), cut: v.cut === true }) },
   'yt.fields': {
     core: shape({ columns: Array.isArray }),
     fix: (v) => {

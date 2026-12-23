@@ -51,6 +51,10 @@ let seenTick = 0
 
 export const defaultQuery = () => read(env)?.defaultQuery ?? ''
 
+/** Other parts of the list that follow the query it shows. */
+const onSearched: (() => void)[] = []
+export const whenSearched = (listener: () => void) => void onSearched.push(listener)
+
 /** Runs a search from the first page; only a successful one is remembered as the last query. */
 export async function runSearch(text: string, { keepDraft = false }: { keepDraft?: boolean } = {}): Promise<void> {
   const current = read(server)
@@ -75,6 +79,7 @@ export async function runSearch(text: string, { keepDraft = false }: { keepDraft
     set(listError, '')
     set(listStatus, 'ok')
     void call('yt.setQuery', { server: current, query: text })
+    for (const listener of onSearched) listener()
     return
   }
   set(listError, answer.message)

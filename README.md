@@ -43,8 +43,9 @@ now, run `orca plugin update maxfedorov.youtrack-for-orca`. **Remove:** Settings
    **Add server**, then sign in in the browser. If that does not work, use the terminal command the
    panel shows. More servers: the **+** next to the server choice.
 3. **Find issues:** type a YouTrack query (`Assignee: me #Unresolved`, `project: ABC State: Open`) and press
-   Enter, or choose a saved search. Choose what to sort by above the list. Press an issue to see its
-   actions; press it again, or the details button, to see the issue with its fields, links and comments.
+   Enter, choose a saved search, or add a **Filter**. Choose what to sort by above the list. Press an
+   issue to see its actions; press it again, or the details button, to see the issue with its fields,
+   links and comments.
 4. **Start work:** select an issue and press **Start →**. Choose a new worktree (project, name, base
    branch) or the current workspace, the agent and the prompt template, check the prompt, and press
    **Start**. Orca creates the worktree and starts the agent there; the issue then offers **Open →**,
@@ -84,6 +85,10 @@ seen less use.
   details: the issue the plugin started there, or the one its branch is named after (`demo-42-fix`,
   `feature/DEMO-42`). A workspace whose branch names an issue of one of the server's projects also gives
   that issue **Open →**, even when the plugin did not create it (unless it was started for another server).
+- **Filters**: the filters of the query show under it, such as `Stage: Develop, Review`. Press one to change
+  its values, × to take it off, and **Filter** to add one by any field YouTrack filters by and offers values
+  for, with "Exclude these values" for the opposite. Filters live in the query text, so saved searches and
+  the count in the status bar follow them. A query with brackets or `and`/`or` is changed by hand.
 - Star button (☆) to save the current query as a saved search.
 - Each issue shows its summary, then its ID and the fields of the *Issue list columns* setting (State,
   Priority, Assignee, Created, Updated unless you change it): the priority and the status as badges, in
@@ -197,8 +202,9 @@ Only two programs, always with an argument list and never through a shell:
 - `orca`, to list projects and branches, create worktrees and launch agents.
 
 Articles are read with `youtrack raw` on `/api/articles` (`youtrack article list` prints the whole
-text of every article), a page of 500 at a time. The fields that can hold the status, and those to sort
-by, come from `/api/filterFields`.
+text of every article), a page of 500 at a time. The fields to filter and sort by come from
+`/api/filterFields`, and the parts of a query and the values to choose from `/api/search/assist`: a
+`POST` that only reads.
 
 The plugin makes no network requests of its own, stores no tokens and collects no data about you;
 everything that talks to YouTrack goes through the CLI. So does the update check: the CLI asks

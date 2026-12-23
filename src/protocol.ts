@@ -58,6 +58,11 @@ export type SavedQuery = { id: string; name: string; query: string; favorite?: b
 export type Repo = { id: string; name: string; path?: string; worktreeBaseRef?: string }
 /** A custom field of a server; `label`: its name in the person's language; `status`: it can hold the status. */
 export type ServerField = { name: string; label?: string; status?: boolean }
+/** A field issues are filtered by: `id` as the query names it; `user`: its values are people. */
+export type FilterField = { id: string; label: string; user?: true }
+/** One `Field: value, value` of a query, at `start`..`end`; a `fixed` one can only be removed, such as a `range`. */
+export type FilterTerm = { field: string; values: string[]; start: number; end: number; exclude?: true; range?: true; fixed?: true }
+export type FilterValue = { value: string; label: string; hint?: string }
 /** `project`: the listed project, the repository holding the folder, or the folder name; `path` is shortened for display. */
 export type WorkspaceItem = { id: string; name: string; project?: string; branch?: string; path?: string }
 /** A named prompt template; `builtIn`: one of the five the plugin ships (Restore puts them back). */
@@ -228,6 +233,10 @@ declare module 'orca' {
     'yt.articles.setProject': { input: { server: string; project: string }; output: Result<Record<string, never>> }
     /** Puts every setting of the plugin back to its default. */
     'yt.settings.reset': { input: Record<string, never>; output: Result<Record<string, never>> }
+    /** What the server filters by and the filters of a query; not `editable` when brackets or operators join them. */
+    'yt.filters': { input: { server: string; query: string }; output: Result<{ fields: FilterField[]; terms: FilterTerm[]; editable: boolean }> }
+    /** Values a field offers, matching the typed text; `cut`: there may be more. */
+    'yt.filters.values': { input: { server: string; field: string; text?: string }; output: Result<{ values: FilterValue[]; cut: boolean }> }
     /** The fields the list shows (`State` stands for the status), the server's own, and its status field: found (`status`) and chosen. */
     'yt.fields': {
       input: { server: string }

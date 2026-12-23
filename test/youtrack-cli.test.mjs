@@ -493,3 +493,12 @@ test('filterFields reads every field a server filters by, with its type', async 
     '--server', 'work', 'raw', '/api/filterFields', '--fields', 'id,name,$type,customField(name,localizedName,fieldType(id))', '--paginate', '--json', '--quiet'
   ])
 })
+
+test('assist asks how YouTrack reads a query, with the query only in the body', async () => {
+  const run = fakeRun({ '--server work raw': { stdout: '{"styleRanges":[]}' } })
+  assert.deepEqual(await createYoutrack({ bin: 'youtrack', run }).assist('work', 'Stage: "x" --y'), { ok: true, data: { styleRanges: [] } })
+  assert.deepEqual(run.calls[0].args, [
+    '--server', 'work', 'raw', '/api/search/assist', '--method', 'POST', '--body', '{"query":"Stage: \\"x\\" --y","caret":14}',
+    '--fields', 'styleRanges(start,length,style),suggestions(option,description,suffix)', '--json', '--quiet'
+  ])
+})

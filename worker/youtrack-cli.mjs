@@ -197,6 +197,12 @@ export function createYoutrack({ bin, run = (args, opts) => runProcess(bin, args
      * (in this user's favorites) is one of them.
      */
     savedSearches: (server) => read(server, ['raw', '/api/savedQueries', '--fields', 'id,name,query,pinned', '--paginate'], list),
+    /** How YouTrack reads a query (`styleRanges`) and what it offers at its end. A POST that only reads. */
+    assist: (server, query) =>
+      read(server, [
+        'raw', '/api/search/assist', '--method', 'POST', '--body', JSON.stringify({ query, caret: query.length }),
+        '--fields', 'styleRanges(start,length,style),suggestions(option,description,suffix)'
+      ]),
     /** Every field this server filters issues by, with its type; needs no admin rights. */
     filterFields: (server) =>
       read(server, ['raw', '/api/filterFields', '--fields', 'id,name,$type,customField(name,localizedName,fieldType(id))', '--paginate'], list),

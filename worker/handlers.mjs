@@ -11,6 +11,7 @@ import { registerYoutrackHandlers } from './handlers/youtrack.mjs'
 import { registerStartHandlers } from './handlers/start.mjs'
 import { registerSettingsHandlers } from './handlers/settings.mjs'
 import { registerArticleHandlers } from './handlers/articles.mjs'
+import { registerFilterHandlers } from './handlers/filters.mjs'
 import { createTemplateStore } from './templates.mjs'
 import { createDraftStore } from './drafts.mjs'
 import { createCliUpdates } from './cli-update.mjs'
@@ -64,4 +65,5 @@ export function registerHandlers(orca, deps) {
   registerStartHandlers(ctx)
   registerSettingsHandlers(ctx)
   registerArticleHandlers(ctx)
+  registerFilterHandlers(ctx)
 }

@@ -1456,3 +1456,26 @@ test('start.prepare lists the articles the issue mentions and the includeArticle
   const off = await setup({ yt, settings: { includeArticles: false } }).call('yt.start.prepare', { server: 'one', id: 'DEMO-3' })
   assert.equal(off.data.includeArticles, false)
 })
+
+test('filters answers what the server filters by and the filters of the query', async () => {
+  const field = customField('Stage', 'state[1]')
+  const yt = fakeYt({
+    filterFields: async () => ok([field, customField('Notes', 'text')]),
+    assist: async (s, query) => ok({ styleRanges: [{ start: 0, length: 5, style: 'field-name' }, { start: 7, length: 4, style: 'field-value' }], suggestions: [{ option: `${s} ${query}` }] })
+  })
+  const { call } = setup({ yt })
+  const r = await call('yt.filters', { server: 'one', query: 'Stage: Done' })
+  assert.deepEqual(r, ok({ fields: [{ id: 'Stage', label: 'Stage' }], terms: [{ field: 'Stage', values: ['Done'], start: 0, end: 11 }], editable: true }))
+  strict(r)
+  assert.deepEqual((await call('yt.filters', { server: 'one', query: ' ' })).data.terms, [])
+  assert.deepEqual((await call('yt.filters.values', { server: 'one', field: 'Stage', text: 'Do' })).data, { values: [{ value: 'one Stage: Do', label: 'one Stage: Do' }], cut: false })
+  for (const bad of [{ query: 1 }, { query: 'x'.repeat(2001) }]) assert.equal((await call('yt.filters', { server: 'one', ...bad })).ok, false)
+  for (const bad of [{ field: 'Notes' }, { field: 'x' }, {}, { field: 'Stage', text: 1 }, { field: 'Stage', text: 'x'.repeat(101) }]) assert.equal((await call('yt.filters.values', { server: 'one', ...bad })).ok, false, JSON.stringify(bad))
+  const failing = setup({ yt: fakeYt({ assist: async () => fail('NETWORK', 'no route') }) })
+  assert.deepEqual(await failing.call('yt.filters', { server: 'one', query: 'x' }), fail('NETWORK', 'no route'))
+  // Without the marks of the query it is not known whether operators join its terms.
+  const damaged = setup({ yt: fakeYt({ assist: async () => ok({}) }) })
+  assert.equal((await damaged.call('yt.filters', { server: 'one', query: 'a or b' })).ok, false)
+  const unlisted = setup({ yt: fakeYt({ filterFields: async () => fail('NOT_FOUND', 'HTTP 404') }) })
+  assert.deepEqual(await unlisted.call('yt.filters', { server: 'one', query: '' }), fail('NOT_FOUND', 'HTTP 404'))
+})
